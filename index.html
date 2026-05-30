@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SINTAX OS | High-End Tech Gear</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #fafafa; color: #1a1a1a; }
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(10px); }
+        .btn-black { @apply bg-black text-white py-3 px-6 rounded-full font-semibold hover:bg-zinc-800 transition-all active:scale-95; }
+    </style>
+</head>
+<body>
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-slate-100 px-6 py-4">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <div @click="currentPage = 'home'" class="text-2xl font-extrabold tracking-tighter cursor-pointer">SINTAX<span class="text-blue-600">.</span></div>
+                <div class="flex items-center gap-6">
+                    <button @click="currentPage = 'home'" class="text-sm font-medium text-slate-600 hover:text-black transition-colors">Accueil</button>
+                    <div class="relative cursor-pointer" @click="currentPage = 'cart'">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 11h14l1 12H4l1-12z" />
+                        </svg>
+                        <span v-if="cart.length > 0" class="absolute -top-2 -right-2 bg-blue-600 text-white text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full">
+                            {{ cartTotalItems }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow pt-24 px-6 pb-20">
+            <!-- HOME VIEW -->
+            <div v-if="currentPage === 'home'" class="max-w-7xl mx-auto">
+                <section class="text-center py-20">
+                    <h1 class="text-6xl md:text-8xl font-extrabold tracking-tighter mb-6">L'Essentiel<br><span class="text-blue-600">Redéfini.</span></h1>
+                    <p class="text-slate-500 text-lg max-w-2xl mx-auto mb-10">Équipements de productivité pour les esprits exigeants. Design pur, performance absolue.</p>
+                    <button @click="scrollToProducts" class="bg-black text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-zinc-800 transition-all">Découvrir la gamme</button>
+                </section>
+
+                <section id="products" class="grid grid-cols-1 md:grid-cols-3 gap-12">
+                    <div v-for="product in products" :key="product.id" class="group cursor-pointer" @click="openProduct(product)">
+                        <div class="aspect-square bg-slate-100 rounded-3xl overflow-hidden mb-6 relative">
+                            <img :src="product.image" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold shadow-sm">
+                                {{ product.stock }} en stock
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="text-xl font-bold">{{ product.name }}</h3>
+                                <p class="text-slate-500 text-sm">{{ product.description }}</p>
+                            </div>
+                            <span class="text-lg font-bold">{{ product.price }}€</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PRODUCT DETAIL VIEW -->
+            <div v-if="currentPage === 'product'" class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+                <div class="aspect-square bg-slate-100 rounded-3xl overflow-hidden">
+                    <img :src="selectedProduct.image" class="w-full h-full object-cover">
+                </div>
+                <div>
+                    <span class="text-blue-600 font-bold text-sm uppercase tracking-widest">Série Premium</span>
+                    <h1 class="text-5xl font-extrabold tracking-tighter mb-4">{{ selectedProduct.name }}</h1>
+                    <p class="text-3xl font-light text-slate-600 mb-6">{{ selectedProduct.price }}€</p>
+                    <p class="text-slate-500 mb-10 leading-relaxed">{{ selectedProduct.fullDescription }}</p>
+                    
+                    <div class="flex gap-4">
+                        <button @click="addToCart" :disabled="selectedProduct.stock === 0" 
+                                :class="selectedProduct.stock === 0 ? 'bg-slate-300 cursor-not-allowed' : 'bg-black hover:bg-zinc-800'" 
+                                class="flex-grow text-white py-4 rounded-2xl font-bold text-lg transition-all">
+                            {{ selectedProduct.stock > 0 ? 'Ajouter au panier' : 'Rupture de stock' }}
+                        </button>
+                        <button @click="currentPage = 'home'" class="px-6 py-4 rounded-2xl border border-slate-200 hover:bg-slate-50 transition-all font-medium">Retour</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CART VIEW -->
+            <div v-if="currentPage === 'cart'" class="max-w-3xl mx-auto">
+                <h2 class="text-4xl font-extrabold tracking-tighter mb-10">Votre Panier</h2>
+                <div v-if="cart.length === 0" class="text-center py-20">
+                    <p class="text-slate-400 mb-8">Votre panier est désespérément vide.</p>
+                    <button @click="currentPage = 'home'" class="bg-black text-white px-8 py-3 rounded-full font-bold">Continuer mes achats</button>
+                </div>
+                <div v-else class="space-y-6">
+                    <div v-for="item in cart" :key="item.id" class="flex items-center gap-6 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                        <img :src="item.image" class="w-20 h-20 rounded-2xl object-cover">
+                        <div class="flex-grow">
+                            <h3 class="font-bold">{{ item.name }}</h3>
+                            <p class="text-sm text-slate-500">{{ item.price }}€</p>
+                        </div>
+                        <button @click="removeFromCart(item.id)" class="text-slate-400 hover:text-red-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 10V5a2 2 0 012-2h5a2 2 0 012 2v5" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="bg-slate-100 p-8 rounded-3xl space-y-4">
+                        <div class="flex justify-between text-slate-600">
+                            <span>Sous-total</span>
+                            <span>{{ subtotal }}€</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>TVA (20%)</span>
+                            <span>{{ tax }}€</span>
+                        </div>
+                        <div class="flex justify-between text-xl font-extrabold">
+                            <span>Total</span>
+                            <span>{{ total }}€</span>
+                        </div>
+                    </div>
+                    <button @click="currentPage = 'checkout'" class="w-full bg-black text-white py-5 rounded-3xl font-bold text-xl hover:bg-zinc-800 transition-all">
+                        Passer au paiement sécurisé
+                    </button>
+                </div>
+            </div>
+
+            <!-- CHECKOUT VIEW -->
+            <div v-if="currentPage === 'checkout'" class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12">
+                <div class="space-y-8">
+                    <h2 class="text-3xl font-extrabold tracking-tighter mb-6">Informations</h2>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="flex flex-col gap-1">
+                                <label class="text-xs font-bold text-slate-400 uppercase">Prénom</label>
+                                <input v-model="form.first" type="text" class="p-3 rounded-xl border border-slate-200 outline-none focus:border-blue-600 transition-all">
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <label class="text-xs font-bold text-slate-400 uppercase">Nom</label>
+                                <input v-model="form.last" type="text" class="p-3 rounded-xl border border-slate-200 outline-none focus:border-blue-600 transition-all">
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-xs font-bold text-slate-400 uppercase">Email</label>
+                            <input v-model="form.email" type="email" class="p-3 rounded-xl border border-slate-200 outline-none focus:border-blue-600 transition-all">
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-xs font-bold text-slate-400 uppercase">Adresse de livraison</label>
+                            <input v-model="form.address" type="text" class="p-3 rounded-xl border border-slate-200 outline-none focus:border-blue-600 transition-all">
+                        </div>
+                    </div>
+                    <hr class="border-slate-100">
+                    <div class="space-y-4">
+                        <h3 class="text-lg font-bold">Paiement par carte</h3>
+                        <div class="relative">
+                            <input v-model="form.card" type="text" placeholder="0000 0000 0000 0000" class="w-full p-3 rounded-xl border border-slate-200 outline-none focus:border-blue-600 transition-all">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <input v-model="form.exp" type="text" placeholder="MM/YY" class="p-3 rounded-xl border border-slate-200 outline-none focus:border-blue-600 transition-all">
+                            <input v-model="form.cvc" type="text" placeholder="CVC" class="p-3 rounded-xl border border-slate-200 outline-none focus:border-blue-600 transition-all">
+                        </div>
+                    </div>
+                    <button @click="processPayment" :disabled="isProcessing" class="w-full bg-black text-white py-4 rounded-2xl font-bold text-lg disabled:bg-slate-300 transition-all">
+                        {{ isProcessing ? 'Traitement en cours...' : 'Confirmer le paiement' }}
+                    </button>
+                </div>
+                <div class="bg-slate-100 p-8 rounded-3xl h-fit">
+                    <h3 class="text-xl font-bold mb-6">Résumé de la commande</h3>
+                    <div class="space-y-4 mb-6">
+                        <div v-for="item in cart" class="flex justify-between text-sm">
+                            <span>{{ item.name }}</span>
+                            <span class="font-medium">{{ item.price }}€</span>
+                        </div>
+                    </div>
+                    <div class="border-t border-slate-200 pt-4 space-y-2">
+                        <div class="flex justify-between text-slate-500 text-sm">
+                            <span>Livraison</span>
+                            <span>Gratuite</span>
+                        </div>
+                        <div class="flex justify-between text-xl font-extrabold">
+                            <span>Total</span>
+                            <span>{{ total }}€</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUCCESS SCREEN -->
+        <div v-if="currentPage === 'success'" class="max-w-xl mx-auto text-center py-20">
+            <div class="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-8">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <h1 class="text-4xl font-extrabold tracking-tighter mb-4">Commande Validée !</h1>
+            <p class="text-slate-500 mb-8">Merci {{ form.first }}. Votre commande #{{ orderId }} a été enregistrée. Un email de confirmation a été envoyé à {{ form.email }}.</p>
+            <button @click="currentPage = 'home'" class="bg-black text-white px-8 py-3 rounded-full font-bold">Retour à l'accueil</button>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-100 py-12 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="text-xl font-extrabold tracking-tighter">SINTAX<span class="text-blue-600">.</span></div>
+            <div class="text-slate-400 text-sm">© 2026 SINTAX OS. Crafted for the elite.</div>
+        </div>
+    </footer>
+</div>
+
+<script>
+    const { createApp, ref, computed } = Vue;
+
+    createApp({
+        setup() {
+            const currentPage = ref('home');
+            const isProcessing = ref(false);
+            const orderId = ref('');
+            const selectedProduct = ref(null);
+            const cart = ref([]);
+            const form = ref({ first: '', last: '', email: '', address: '', card: '', exp: '', cvc: '' });
+
+            const products = ref([
+                { id: 1, name: 'Sintax Keyboard V2', price: 249, stock: 5, description: 'Clavier mécanique minimaliste', fullDescription: 'Le Sintax Keyboard V2 redéfinit la frappe. Avec des switches custom et un châssis en aluminium brossé, c\'est l\'outil ultime pour les développeurs et les écrivains. Une précision millimétrée pour un confort absolu.', image: 'https://images.unsplash.com/photo-1587829671777-762432929430?auto=format&fit=crop&q=80&w=800' },
+                { id: 2, name: 'Sintax Mouse Air', price: 89, stock: 12, description: 'Souris ergonomique ultra-légère', fullDescription: 'Conçue pour la vitesse et la précision. La Mouse Air pèse moins de 50g et offre un capteur laser de dernière génération. L\'ergonomie a été pensée pour réduire la fatigue du poignet lors de sessions prolongées.', image: 'https://images.unsplash.com/photo-1527864550417-7fd91fc535ye?auto=format&fit=crop&q=80&w=800' },
+                { id: 3, name: 'Sintax Desk Mat', price: 45, stock: 25, description: 'Tapis de bureau en cuir vegan', fullDescription: 'Un espace de travail organisé commence par une base solide. Notre tapis en cuir vegan est imperméable, anti-dérapant et apporte une touche de luxe minimaliste à n\'importe quel bureau.', image: 'https://images.unsplash.com/photo-1616627561839-65574f9f6c60?auto=format&fit=crop&q=80&w=800' },
+            ]);
+
+            const cartTotalItems = computed(() => cart.value.reduce((acc, item) => acc + 1, 0));
+            const subtotal = computed(() => cart.value.reduce((acc, item) => acc + item.price, 0));
+            const tax = computed(() => (subtotal.value * 0.2).toFixed(2));
+            const total = computed(() => (subtotal.value * 1.2).toFixed(2));
+
+            function scrollToProducts() {
+                document.getElementById('products').scrollIntoView({ behavior: 'smooth' });
+            }
+
+            function openProduct(product) {
+                selectedProduct.value = product;
+                currentPage.value = 'product';
+            }
+
+            function addToCart() {
+                const product = selectedProduct.value;
+                if (product.stock > 0) {
+                    cart.value.push({ ...product });
+                    product.stock--;
+                    alert('Produit ajouté au panier !');
+                }
+            }
+
+            function removeFromCart(id) {
+                cart.value = cart.filter(item => item.id !== id);
+            }
+
+            async function processPayment() {
+                if (!form.value.first || !form.value.email || !form.value.card) {
+                    alert('Veuillez remplir les champs obligatoires');
+                    return;
+                }
+                isProcessing.value = true;
+                // Simulation de délai réseau
+                await new Promise(resolve => setTimeout(resolve, 2500));
+                orderId.value = 'SNTX-' + Math.floor(Math.random() * 1000000);
+                isProcessing.value = false;
+                currentPage.value = 'success';
+            }
+
+            return {
+                currentPage, isProcessing, orderId, selectedProduct, cart, products, form,
+                cartTotalItems, subtotal, tax, total,
+                scrollToProducts, openProduct, addToCart, removeFromCart, processPayment
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>
